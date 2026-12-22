@@ -1,0 +1,37 @@
+name: Daily Stock ETL Pipeline
+
+on:
+  schedule:
+    # Runs Mon-Fri at 11:30 AM UTC (5:00 PM IST, after NSE closes at 3:30 PM IST)
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch: # Allows you to trigger it manually from GitHub anytime
+
+permissions:
+  contents: write
+
+jobs:
+  run-etl:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install yfinance pandas
+
+      - name: Run ETL script
+        run: python scripts/etl.py
+
+      - name: Commit updated database
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/stock_market.db
+          git diff --staged --quiet || git commit -m "Auto-update stock_market.db"
+          git push
